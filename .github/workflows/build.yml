@@ -1,0 +1,25 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Compiler
+        run: dotnet build -c Release
+      - name: Tests
+        run: dotnet test -c Release --no-build
+      - name: Publier l'exécutable
+        run: powershell -ExecutionPolicy Bypass -File scripts\publish.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MovieDownloader-win-x64
+          path: publish/MovieDownloader.exe
