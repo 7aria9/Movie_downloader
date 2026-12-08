@@ -19,21 +19,22 @@ public sealed partial class DownloadItemViewModel : ObservableObject
 {
     private readonly CancellationTokenSource _cts = new();
 
-    public DownloadItemViewModel(string title, string subtitle, ImageSource? thumbnail)
+    public DownloadItemViewModel(string title, string subtitle, ImageSource? thumbnail, string status = "En attente…")
     {
-        Title = title;
-        Subtitle = subtitle;
-        Thumbnail = thumbnail;
+        _title = title;
+        _subtitle = subtitle;
+        _thumbnail = thumbnail;
+        _status = status;
     }
 
-    public string Title { get; }
-    public string Subtitle { get; }
-    public ImageSource? Thumbnail { get; }
     public CancellationToken Token => _cts.Token;
 
+    [ObservableProperty] private string _title;
+    [ObservableProperty] private string _subtitle;
+    [ObservableProperty] private ImageSource? _thumbnail;
     [ObservableProperty] private double _progress;
     [ObservableProperty] private bool _isIndeterminate = true;
-    [ObservableProperty] private string _status = "Préparation…";
+    [ObservableProperty] private string _status;
     [ObservableProperty] private string? _statusDetail;
 
     [ObservableProperty]

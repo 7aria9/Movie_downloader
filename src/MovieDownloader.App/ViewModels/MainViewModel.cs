@@ -24,7 +24,8 @@ public enum PreviewState
 
 public sealed partial class MainViewModel : ObservableObject
 {
-    private const string EmptyText = "Aucune vidéo pour l'instant. Collez un lien ci-dessus ou glissez-le dans la fenêtre.";
+    private const string EmptyText =
+        "Collez le lien d'une page vidéo ci-dessus, ou glissez-le dans la fenêtre.\nAstuce : collez plusieurs liens d'un coup pour tous les télécharger.";
 
     private readonly ProviderRegistry _registry;
     private readonly HttpClient _http;
@@ -138,6 +139,13 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand(CanExecute = nameof(CanAnalyze))]
     private async Task AnalyzeAsync()
     {
+        var urls = ExtractUrls(Url);
+        if (urls.Count > 1)
+        {
+            StartBatch(urls);
+            return;
+        }
+
         _analysisCts?.Cancel();
         var cts = _analysisCts = new CancellationTokenSource();
         _info = null;
@@ -146,7 +154,7 @@ public sealed partial class MainViewModel : ObservableObject
 
         try
         {
-            var info = await _registry.ExtractAsync(Url, SelectedMethod.Id, cts.Token);
+            var info = await _registry.ExtractAsync(urls.Count == 1 ? urls[0] : Url, SelectedMethod.Id, cts.Token);
             if (cts.IsCancellationRequested) return;
             ShowInfo(info);
             await LoadThumbnailAsync(info, cts.Token);
@@ -201,13 +209,16 @@ public sealed partial class MainViewModel : ObservableObject
     private void PasteAndAnalyze()
     {
         if (!Clipboard.ContainsText()) return;
-        Url = Clipboard.GetText().Trim();
+        var text = Clipboard.GetText();
+        var urls = ExtractUrls(text);
+        Url = urls.Count > 0 ? string.Join(" ", urls) : text.Trim();
         if (AnalyzeCommand.CanExecute(null)) AnalyzeCommand.Execute(null);
     }
 
     public void AnalyzeDropped(string text)
     {
-        Url = text.Trim();
+        var urls = ExtractUrls(text);
+        Url = urls.Count > 0 ? string.Join(" ", urls) : text.Trim();
         if (AnalyzeCommand.CanExecute(null)) AnalyzeCommand.Execute(null);
     }
 
@@ -222,24 +233,42 @@ public sealed partial class MainViewModel : ObservableObject
     }
 
     // ------------------------------------------------------------------ téléchargements
+    /// <summary>Nombre de téléchargements menés en parallèle ; les suivants attendent leur tour.</summary>
+    public const int MaxParallelDownloads = 3;
+
+    private readonly SemaphoreSlim _slots = new(MaxParallelDownloads);
+
     public ObservableCollection<DownloadItemViewModel> Downloads { get; } = [];
     public bool HasDownloads => Downloads.Count > 0;
 
     private bool CanDownload() => IsReady;
 
     [RelayCommand(CanExecute = nameof(CanDownload))]
-    private async Task DownloadAsync()
+    private Task DownloadAsync()
     {
-        if (_info is null || SelectedQuality is null || SelectedFormat is null) return;
+        if (_info is null || SelectedQuality is null || SelectedFormat is null) return Task.CompletedTask;
         var info = _info;
-        var provider = _registry.Get(info.ProviderId);
         var request = new DownloadRequest(info, SelectedQuality, SelectedFormat, OutputFolder);
         var item = new DownloadItemViewModel(info.Title, $"{SelectedQuality.Label} · {SelectedFormat.Extension.ToUpperInvariant()}", Thumbnail);
         Downloads.Insert(0, item);
+        return RunDownloadAsync(item, () => Task.FromResult(request));
+    }
 
+    /// <summary>
+    /// Attend une place libre, prépare la requête (analyse éventuelle) puis télécharge,
+    /// en tenant <paramref name="item"/> à jour.
+    /// </summary>
+    private async Task RunDownloadAsync(DownloadItemViewModel item, Func<Task<DownloadRequest>> prepare)
+    {
         var progress = new Progress<DownloadProgress>(item.Report);
+        var acquired = false;
         try
         {
+            await _slots.WaitAsync(item.Token);
+            acquired = true;
+            var request = await prepare();
+            item.Status = "Démarrage…";
+            var provider = _registry.Get(request.Info.ProviderId);
             var path = await Task.Run(() => provider.DownloadAsync(request, progress, item.Token));
             item.MarkDone(path);
         }
@@ -255,7 +284,54 @@ public sealed partial class MainViewModel : ObservableObject
         {
             item.MarkFailed($"Erreur inattendue : {ex.Message}");
         }
+        finally
+        {
+            if (acquired) _slots.Release();
+        }
     }
+
+    /// <summary>Plusieurs liens collés d'un coup : chacun est analysé puis téléchargé en meilleure qualité.</summary>
+    private void StartBatch(IReadOnlyList<string> urls)
+    {
+        var preferred = OutputFormat.All.FirstOrDefault(f => f.Id == _settings.FormatId) ?? OutputFormat.Mp4;
+        var method = SelectedMethod.Id;
+        var folder = OutputFolder;
+        foreach (var url in urls)
+        {
+            var item = new DownloadItemViewModel(url, $"Meilleure qualité · {preferred.Extension.ToUpperInvariant()}", null);
+            Downloads.Insert(0, item);
+            _ = RunDownloadAsync(item, async () =>
+            {
+                item.Status = "Analyse de la page…";
+                var info = await _registry.ExtractAsync(url, method, item.Token);
+                item.Title = info.Title;
+                var formats = _registry.Get(info.ProviderId).GetOutputFormats(info);
+                var format = formats.FirstOrDefault(f => f.Id == preferred.Id) ?? formats[0];
+                var quality = format.AudioOnly
+                    ? info.Qualities.FirstOrDefault(q => q.AudioOnly) ?? info.Qualities[0]
+                    : info.Qualities.FirstOrDefault(q => !q.AudioOnly) ?? info.Qualities[0];
+                item.Subtitle = $"{quality.Label} · {format.Extension.ToUpperInvariant()}";
+                _ = LoadItemThumbnailAsync(item, info);
+                return new DownloadRequest(info, quality, format, folder);
+            });
+        }
+        Url = "";
+        PlaceholderText = $"{urls.Count} liens ajoutés à la liste des téléchargements (meilleure qualité, {preferred.Extension.ToUpperInvariant()}).";
+        State = PreviewState.Empty;
+    }
+
+    private async Task LoadItemThumbnailAsync(DownloadItemViewModel item, VideoInfo info)
+    {
+        try
+        {
+            item.Thumbnail = await ImageLoader.LoadAsync(_http, info.ThumbnailUrls, item.Token);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    public static IReadOnlyList<string> ExtractUrls(string? text) => UrlText.Extract(text);
 
     [RelayCommand]
     private void ClearFinished()

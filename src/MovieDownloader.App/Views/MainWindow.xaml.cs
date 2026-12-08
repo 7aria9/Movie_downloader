@@ -13,7 +13,22 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => NativeMethods.UseDarkTitleBar(this);
         Loaded += (_, _) => UrlBox.Focus();
         PreviewDragOver += OnDragOver;
+        DataObject.AddPastingHandler(UrlBox, OnUrlPasting);
         Drop += OnDrop;
+    }
+
+    /// <summary>
+    /// Le champ est sur une ligne : un collage de plusieurs liens (un par ligne) est
+    /// converti en liens séparés par des espaces au lieu d'être tronqué.
+    /// </summary>
+    private void OnUrlPasting(object sender, DataObjectPastingEventArgs e)
+    {
+        if (e.SourceDataObject.GetData(DataFormats.UnicodeText) is not string text || !text.Contains('\n')) return;
+        var urls = MainViewModel.ExtractUrls(text);
+        if (urls.Count == 0 || ViewModel is null) return;
+        e.CancelCommand();
+        ViewModel.Url = string.Join(" ", urls);
+        UrlBox.CaretIndex = UrlBox.Text.Length;
     }
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;

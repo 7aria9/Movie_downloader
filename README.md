@@ -10,6 +10,9 @@ vidéo à partir du lien de sa page de streaming.
 - **Télécharger** : chaque téléchargement apparaît dans la liste avec sa progression, sa
   vitesse et le temps restant ; il peut être annulé, et le fichier final affiché dans
   l'Explorateur.
+- **Plusieurs téléchargements en même temps** (3 en parallèle, les suivants attendent leur
+  tour). Collez plusieurs liens d'un coup (un par ligne ou séparés par des espaces) : chacun
+  est analysé puis téléchargé en meilleure qualité, dans le dernier format choisi.
 
 > Utilisez l'application uniquement pour des contenus que vous avez le droit
 > d'enregistrer, dans le respect des conditions d'utilisation des sites.
