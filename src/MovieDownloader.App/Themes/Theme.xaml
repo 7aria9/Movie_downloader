@@ -30,6 +30,15 @@
         <Setter Property="FontSize" Value="13" />
     </Style>
 
+    <!-- Icônes Fluent (Windows 11) avec repli sur Segoe MDL2 (Windows 10) -->
+    <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+    <Style x:Key="Glyph" TargetType="TextBlock">
+        <Setter Property="FontFamily" Value="{StaticResource IconFont}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,0,8,0" />
+    </Style>
+
     <!-- Textes -->
     <Style x:Key="AppTitle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="24" />

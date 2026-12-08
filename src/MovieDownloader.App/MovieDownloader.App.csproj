@@ -8,9 +8,14 @@
     <AssemblyName>MovieDownloader</AssemblyName>
     <Product>Movie Downloader</Product>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\icon.png" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\MovieDownloader.Core\MovieDownloader.Core.csproj" />

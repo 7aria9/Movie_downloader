@@ -82,3 +82,16 @@ public class ProviderRegistryTests
         Assert.Equal(["yt-dlp"], reg.All.Where(p => p.Supports(new Uri("https://www.youtube.com/watch?v=abc"))).Select(p => p.Id));
     }
 }
+
+public class UrlTextTests
+{
+    [Fact]
+    public void ExtractsSeveralLinks()
+    {
+        var text = "https://a.example/v1\r\n  https://b.example/watch?v=2,\nvoir aussi (https://c.example/x). https://a.example/v1";
+        Assert.Equal(["https://a.example/v1", "https://b.example/watch?v=2", "https://c.example/x"], UrlText.Extract(text));
+    }
+
+    [Fact]
+    public void NoLinks() => Assert.Empty(UrlText.Extract("pas de lien ici"));
+}
