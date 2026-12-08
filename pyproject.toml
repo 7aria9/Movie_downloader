@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "movie-downloader"
+version = "0.1.0"
+description = "Application Windows pour enregistrer en local des vidéos en ligne."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "PySide6-Essentials>=6.6",
+    "yt-dlp>=2025.1.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pyinstaller>=6"]
+
+[project.gui-scripts]
+movie-downloader = "movie_downloader.app:main"
+
+[tool.setuptools.packages.find]
+include = ["movie_downloader*"]
+
+[tool.setuptools.package-data]
+"movie_downloader.ui" = ["assets/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
