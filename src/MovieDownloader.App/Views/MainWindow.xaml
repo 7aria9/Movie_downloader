@@ -8,6 +8,7 @@
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
         Title="Movie Downloader" Width="1000" Height="780" MinWidth="860" MinHeight="640"
         WindowStartupLocation="CenterScreen" AllowDrop="True"
+        Style="{StaticResource AppWindow}"
         UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
@@ -158,7 +159,7 @@
 
                         <DockPanel Grid.Column="1" Margin="20,0,0,0">
                             <StackPanel DockPanel.Dock="Top">
-                                <TextBlock Text="{Binding VideoTitle}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
+                                <TextBlock Text="{Binding VideoTitle}" Foreground="{StaticResource TextBrush}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"
                                            TextTrimming="CharacterEllipsis" MaxHeight="52" ToolTip="{Binding VideoTitle}" />
                                 <TextBlock Text="{Binding MetaText}" Style="{StaticResource Muted}" Margin="0,4,0,0" />
                                 <Border Style="{StaticResource Pill}" Margin="0,8,0,0">
@@ -240,7 +241,7 @@
                                         <StackPanel Grid.Column="1" Margin="12,0,0,0">
                                             <DockPanel>
                                                 <TextBlock DockPanel.Dock="Right" Text="{Binding Subtitle}" Style="{StaticResource Muted}" Margin="12,0,0,0" />
-                                                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
+                                                <TextBlock Text="{Binding Title}" Foreground="{StaticResource TextBrush}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}" />
                                             </DockPanel>
                                             <ProgressBar x:Name="Bar" Margin="0,8,0,6" Maximum="100" Value="{Binding Progress, Mode=OneWay}"
                                                          IsIndeterminate="{Binding IsIndeterminate}" />
