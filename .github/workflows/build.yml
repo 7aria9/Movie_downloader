@@ -8,18 +8,35 @@ on:
 jobs:
   windows:
     runs-on: windows-latest
+    permissions:
+      contents: write
+    env:
+      # Version de la release : <majeure.mineure du projet>.<numéro d'exécution>
+      VERSION: 0.1.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
       - name: Compiler
-        run: dotnet build -c Release
+        run: dotnet build -c Release -p:Version=${{ env.VERSION }}
       - name: Tests
         run: dotnet test -c Release --no-build
       - name: Publier l'exécutable
-        run: powershell -ExecutionPolicy Bypass -File scripts\publish.ps1
+        run: powershell -ExecutionPolicy Bypass -File scripts\publish.ps1 -Version ${{ env.VERSION }}
       - uses: actions/upload-artifact@v4
         with:
           name: MovieDownloader-win-x64
           path: publish/MovieDownloader.exe
+
+      # Chaque merge sur main produit une release GitHub avec l'exécutable.
+      - name: Créer la release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v${VERSION}" publish/MovieDownloader.exe \
+            --target "${GITHUB_SHA}" \
+            --title "Movie Downloader ${VERSION}" \
+            --generate-notes

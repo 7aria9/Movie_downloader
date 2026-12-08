@@ -30,6 +30,12 @@ Le bouton « Mettre à jour yt-dlp » (barre du bas) permet de suivre les change
 Les outils sont aussi trouvés s'ils sont dans un dossier `tools\` à côté de l'exécutable,
 dans le dossier indiqué par la variable `MOVIE_DOWNLOADER_TOOLS`, ou dans le `PATH`.
 
+## Télécharger
+
+Chaque merge sur `main` publie automatiquement une
+[release](https://github.com/7aria9/Movie_downloader/releases) avec `MovieDownloader.exe`
+(version `0.1.<numéro de build>`).
+
 ## Compiler
 
 Prérequis : [SDK .NET 8](https://dotnet.microsoft.com/download/dotnet/8.0) (ou Visual Studio 2022).
